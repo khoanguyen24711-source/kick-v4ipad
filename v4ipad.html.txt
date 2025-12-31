@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>V27 FUSION REMOTE v2</title>
+    <style>
+        body { font-family: sans-serif; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 100vh; background-color: #1a1a1a; color: white; margin: 0; }
+        .container { text-align: center; background: #333; padding: 30px; border-radius: 20px; box-shadow: 0 10px 20px rgba(0,0,0,0.5); width: 85%; max-width: 400px; }
+        h1 { font-size: 1.5em; color: #00ff00; margin-bottom: 20px; text-shadow: 0 0 10px #00ff00; }
+        select { width: 100%; padding: 15px; font-size: 1.2em; border-radius: 10px; margin: 20px 0; background: #444; color: white; border: 1px solid #666; appearance: none; text-align: center; }
+        button { width: 100%; padding: 20px; font-size: 1.5em; border: none; border-radius: 10px; cursor: pointer; font-weight: bold; transition: 0.3s; margin-bottom: 10px; }
+        #connectButton { background-color: #4CAF50; color: white; }
+        #kickButton { background: linear-gradient(45deg, #f44336, #ff1744); color: white; display: none; box-shadow: 0 5px 15px rgba(244, 67, 54, 0.4); }
+        #kickButton:active { transform: scale(0.95); opacity: 0.8; }
+        #status { margin-top: 20px; font-size: 0.9em; color: #00ff00; font-family: monospace; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>V27 FUSION SYSTEM</h1>
+        <button id="connectButton">Bluetooth接続</button>
+        
+        <div id="controls" style="display:none;">
+            <p>MAKER SELECT:</p>
+            <select id="makerSelect">
+                <option value="0">SONY</option>
+                <option value="1">PANASONIC</option>
+                <option value="2">SHARP</option>
+                <option value="3">SAMSUNG</option>
+                <option value="4">LG</option>
+                <option value="5">TOSHIBA</option>
+                <option value="6">HISENSE</option>
+            </select>
+            <button id="kickButton">BLOBMAN KICK!</button>
+        </div>
+        <p id="status">STATUS: DISCONNECTED</p>
+    </div>
+
+    <script>
+        const serviceUUID = '4fafc201-1fb5-459e-8fcc-c5c9c331914b';
+        const characteristicUUID = 'beb5483e-36e1-4688-b7f5-ea07361b26a8';
+        const deviceName = 'V27_FUSION_BT';
+
+        let characteristic;
+
+        document.getElementById('connectButton').addEventListener('click', async () => {
+            try {
+                document.getElementById('status').textContent = 'STATUS: SEARCHING...';
+                const device = await navigator.bluetooth.requestDevice({
+                    filters: [{ name: deviceName }],
+                    optionalServices: [serviceUUID]
+                });
+                const server = await device.gatt.connect();
+                const service = await server.getPrimaryService(serviceUUID);
+                characteristic = await service.getCharacteristic(characteristicUUID);
+                
+                document.getElementById('status').textContent = 'STATUS: CONNECTED!';
+                document.getElementById('connectButton').style.display = 'none';
+                document.getElementById('controls').style.display = 'block';
+                document.getElementById('kickButton').style.display = 'block';
+            } catch (error) {
+                document.getElementById('status').textContent = 'ERROR: ' + error;
+            }
+        });
+
+        document.getElementById('kickButton').addEventListener('click', async () => {
+            if (!characteristic) return;
+            const index = document.getElementById('makerSelect').value;
+            // 番号(0-6)を1バイトのバイナリとして送信
+            const data = new Uint8Array([parseInt(index)]);
+            try {
+                await characteristic.writeValue(data);
+                document.getElementById('status').textContent = 'STATUS: KICK SENT (' + index + ')';
+                setTimeout(() => { document.getElementById('status').textContent = 'STATUS: CONNECTED!'; }, 1500);
+            } catch (error) {
+                document.getElementById('status').textContent = 'SEND ERROR: ' + error;
+            }
+        });
+    </script>
+</body>
+</html>
